@@ -26,7 +26,11 @@
     <link rel="manifest" href="https://everythingisuntrue.com/manifest.webmanifest">
     <style>
         *{border:0;margin:0;outline:0;padding:0;text-decoration:none}
-        a{color:#fff}
+        .statement{appearance:none;-webkit-appearance:none;background:transparent;color:#fff;cursor:pointer;font:inherit;letter-spacing:inherit;text-shadow:inherit;vertical-align:baseline}
+        .statement:disabled{color:#fff;cursor:default;opacity:1;-webkit-text-fill-color:#fff}
+        .statement:focus{outline:2px solid #fff;outline-offset:4px;box-shadow:0 0 0 6px #000}
+        .statement:focus:not(:focus-visible){outline:none;box-shadow:none}
+        h2.hidden{pointer-events:none}
         body,div,html{display:block;height:100%;overflow:hidden}
         body{box-shadow:inset 0 .75em .75em -.375em rgba(0,0,0,.5)}
         div{transition:opacity 2s ease}
@@ -59,21 +63,20 @@
             ],
             "artform": "website",
             "accessModeSufficient": "visual",
-            "interactivityType": "expositive"
+            "interactivityType": "mixed"
         }
     </script>
 </head>
 <body id="top">
-<div></div>
-<div class="hidden"></div>
-<!--<h1>☉</h1>-->
-<h2><a href="/">Everything is true.</a></h2>
-<h2 class="hidden"><a href="/">Everything is untrue.</a></h2>
-<script async src="https://www.googletagmanager.com/gtag/js?id=UA-6227584-61"></script>
+<div id="background-0"></div>
+<div id="background-1" class="hidden"></div>
+<h2 id="statement-0"><button class="statement" id="advance-0" type="button">Everything is true.</button></h2>
+<h2 id="statement-1" class="hidden" aria-hidden="true"><button class="statement" id="advance-1" type="button" disabled>Everything is untrue.</button></h2>
 <script>
-    "use strict";
+    (function () {
+        "use strict";
 
-    var s= ['Everything is true.',
+        var statements = ['Everything is true.',
         'Everything is untrue.',
         'Nothing is true.',
         'Nothing is untrue.',
@@ -117,59 +120,78 @@
         'This is it.',
         'This is not it.',
         'Nothing is art.'];
+        var backgrounds = [document.getElementById("background-0"), document.getElementById("background-1")];
+        var headings = [document.getElementById("statement-0"), document.getElementById("statement-1")];
+        var buttons = [document.getElementById("advance-0"), document.getElementById("advance-1")];
+        var current = 0;
 
-    var t = s[Math.floor(Math.random() * s.length)];
-    var divs = document.getElementsByTagName('div');
+        function newGradient() {
+    
+            var c1 = {
+                r: Math.floor(Math.random()*256),
+                g: Math.floor(Math.random()*256),
+                b: Math.floor(Math.random()*256)
+            };
+            var c2 = {
+                r: Math.floor(Math.random()*256),
+                g: Math.floor(Math.random()*256),
+                b: Math.floor(Math.random()*256)
+            };
+    
+            c1.rgb = 'rgb('+c1.r+','+c1.g+','+c1.b+')';
+            c2.rgb = 'rgb('+c2.r+','+c2.g+','+c2.b+')';
+    
+            return 'linear-gradient(to bottom,'+c1.rgb+' 0%,'+c2.rgb+' 100%)';
+        }
 
-    for (var i = 0; i < divs.length; i++) {
-        divs[i].style.background = newGradient();
-    }
+        function setGradient(element) {
+            var value = newGradient();
+            // The first stop also provides a solid fallback if gradients are unsupported.
+            element.style.backgroundColor = value.match(/rgb\([^)]*\)/)[0];
+            element.style.backgroundImage = "none";
+            element.style.backgroundImage = value;
+            if (!element.style.backgroundImage || element.style.backgroundImage === "none") {
+                element.style.backgroundImage = "-webkit-" + value.replace("to bottom", "top");
+            }
+        }
 
-    function newGradient() {
+        function showNext() {
+            var next = 1 - current;
+            var transferFocus = document.activeElement === buttons[current];
 
-        var c1 = {
-            r: Math.floor(Math.random()*256),
-            g: Math.floor(Math.random()*256),
-            b: Math.floor(Math.random()*256)
+            buttons[next].textContent = statements[Math.floor(Math.random() * statements.length)];
+            setGradient(backgrounds[next]);
+
+            // Opacity alone does not remove an element from the hit-test or
+            // accessibility tree. Only the current statement is interactive.
+            buttons[current].disabled = true;
+            headings[current].setAttribute("aria-hidden", "true");
+            backgrounds[current].className = "hidden";
+            headings[current].className = "hidden";
+
+            backgrounds[next].className = "";
+            headings[next].className = "";
+            headings[next].removeAttribute("aria-hidden");
+            buttons[next].disabled = false;
+            current = next;
+
+            if (transferFocus) {
+                buttons[current].focus();
+            }
+        }
+
+        setGradient(backgrounds[0]);
+        setGradient(backgrounds[1]);
+
+        // Native click handles touch, mouse and keyboard without a second
+        // touch or pointer handler. Ignore activation of the inactive layer.
+        buttons[0].onclick = function () {
+            if (current === 0) { showNext(); }
         };
-        var c2 = {
-            r: Math.floor(Math.random()*256),
-            g: Math.floor(Math.random()*256),
-            b: Math.floor(Math.random()*256)
+        buttons[1].onclick = function () {
+            if (current === 1) { showNext(); }
         };
-
-        c1.rgb = 'rgb('+c1.r+','+c1.g+','+c1.b+')';
-        c2.rgb = 'rgb('+c2.r+','+c2.g+','+c2.b+')';
-
-        return 'linear-gradient(to bottom,'+c1.rgb+' 0%,'+c2.rgb+' 100%)';
-    }
-
-    var h2s = document.getElementsByTagName('h2');
-
-    function rollBg() {
-        document.querySelector('div.hidden').style.background = newGradient();
-        divs[0].classList.toggle('hidden');
-        divs[1].classList.toggle('hidden');
-        h2s[0].classList.toggle('hidden');
-        h2s[1].classList.toggle('hidden');
-    }
-
-    var links = document.getElementsByTagName('a');
-
-    for (i = 0; i < links.length; i++) {
-        links[i].addEventListener('click', function(e){
-            e.preventDefault();
-            document.querySelector('h2.hidden a').textContent = s[Math.floor(Math.random() * s.length)];
-            rollBg();
-        });
-    }
-
-    window.dataLayer = window.dataLayer || [];
-    function gtag(){dataLayer.push(arguments);}
-    gtag('js', new Date());
-
-    gtag('config', 'UA-6227584-61');
-
+    }());
 </script>
 </body>
 </html>
